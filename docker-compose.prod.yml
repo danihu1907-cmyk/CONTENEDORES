@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: midb
+    volumes:
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - mi-red
+
+  backend:
+    build:
+      context: ./backend/MiApi
+      dockerfile: Dockerfile
+    container_name: backend
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=midb;Username=admin;Password=admin123
+    depends_on:
+      - postgres
+    networks:
+      - mi-red
+
+  nginx:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    container_name: nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - mi-red
+
+networks:
+  mi-red:
+    driver: bridge
+
+volumes:
+  pgdata:
